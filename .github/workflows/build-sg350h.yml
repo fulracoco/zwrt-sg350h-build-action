@@ -1,12 +1,8 @@
-name: Build ZWRT Firmware (SG350H)
+name: Build ZWRT Firmware - SG350H
 
 on:
   workflow_dispatch:
     inputs:
-      config_file:
-        description: "配置文件路径"
-        required: true
-        default: "configs/sg350h.config"
       enable_ccache:
         description: "启用 ccache + dl 缓存加速（首次建缓存，后续编译大幅提速）"
         type: boolean
@@ -21,6 +17,10 @@ on:
 
 permissions:
   contents: write
+
+concurrency:
+  group: build-zwrt-sg350h
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -73,9 +73,9 @@ jobs:
           path: |
             zwrt/.ccache
             zwrt/dl
-          key: zwrt-sg350h-ccache-${{ hashFiles('configs/**') }}-${{ github.run_id }}
+          key: zwrt-sg350h-ccache-${{ hashFiles('configs/sg350h.config') }}-${{ github.run_id }}
           restore-keys: |
-            zwrt-sg350h-ccache-${{ hashFiles('configs/**') }}-
+            zwrt-sg350h-ccache-${{ hashFiles('configs/sg350h.config') }}-
             zwrt-sg350h-ccache-
 
       - name: Add custom feeds / plugins (optional)
@@ -97,11 +97,10 @@ jobs:
 
       - name: Apply .config
         env:
-          CONFIG_FILE: ${{ inputs.config_file || 'configs/sg350h.config' }}
           ENABLE_CCACHE: ${{ github.event_name != 'workflow_dispatch' || inputs.enable_ccache }}
           ALL_KMODS: ${{ inputs.all_kmods || false }}
         run: |
-          cp "${CONFIG_FILE}" zwrt/.config
+          cp configs/sg350h.config zwrt/.config
           if [ "${ENABLE_CCACHE}" = "true" ]; then
             printf '\nCONFIG_DEVEL=y\nCONFIG_CCACHE=y\n' >> zwrt/.config
           fi
@@ -150,5 +149,5 @@ jobs:
           body: |
             - Device: `STAR SG350H` (`star_sg350h`, target `zte/zx279133`)
             - Source: `fxfall/ZWRT@next` (`${{ steps.zwrt.outputs.sha }}`)
-            - Config: `${{ inputs.config_file || 'configs/sg350h.config' }}`
+            - Config: `configs/sg350h.config`
           files: release/*
